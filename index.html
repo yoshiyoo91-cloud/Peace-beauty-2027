@@ -101,7 +101,7 @@ $('signOutBtn').onclick=async()=>{await supabaseClient.auth.signOut()};
 $('syncNowBtn').onclick=pushCloud;
 $('exportBackup').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='peace-beauty-2027-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBackup').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='application/json';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{data={...defaults,...JSON.parse(r.result)};save();render();renderVision();toast('Backup restored.')}catch(e){toast('That backup file could not be read.')}};r.readAsText(f)};i.click()};
-connectAccount();
+setTimeout(connectAccount, 0);
 const $=id=>document.getElementById(id);
 function toast(msg){let t=$('toast');t.textContent=msg;t.className='toast';setTimeout(()=>t.className='hidden',1800)}
 function celebrate(msg='A little win. Keep going.'){let el=document.createElement('div');el.className='celebrate';el.textContent='✦ '+msg+' ✦';document.body.append(el);setTimeout(()=>el.remove(),1600)}
