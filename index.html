@@ -90,6 +90,7 @@ body.dawn:before{filter:brightness(1.08) saturate(.9)}body.morning:before{filter
 <nav><a href="#home"><b>▧</b>Vision</a><a href="#reading"><b>▤</b>Books</a><a href="#today"><b>◷</b>Today</a><a href="#faith"><b>✧</b>Faith</a><a href="#health"><b>♡</b>Health</a><a href="#kids"><b>⌂</b>Family</a><a href="#journal"><b>✎</b>Journal</a><a href="#review"><b>☼</b>Review</a></nav>
 <div id="toast" class="hidden"></div>
 <script>
+const $=id=>document.getElementById(id);
 const KEY='peaceBeauty2027_v1';
 const defaults={top:[],faith:['Morning adhkar','Evening adhkar','Quran reading','Istighfar'],work:[],kids:{Rodi:[],Mari:[],Lily:[],Modi:[]},water:{},walk:{},workouts:{},workoutNotes:{},journal:{},tomorrow:{},mood:{},weekly:{},monthly:{},goals:[0,0,0,0],points:0,vision:[],captions:[],visionImages:[],books:[],readingGoal:12};
 let data;try{data={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){data={...defaults}}data.books=Array.isArray(data.books)?data.books:[];data.readingGoal=Number(data.readingGoal)||12;
@@ -99,6 +100,7 @@ let supabaseClient=null, cloudUser=null, cloudTimer=null;
 const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));if(supabaseClient&&cloudUser){$('syncStatus').textContent='Saving…';clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloud,900)}};
 async function pushCloud(){if(!supabaseClient||!cloudUser)return;try{const {error}=await supabaseClient.from('planner_data').upsert({user_id:cloudUser.id,data,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;$('syncStatus').textContent='Synced';}catch(e){$('syncStatus').textContent='Sync paused';console.error(e)}}
 async function connectAccount(){
+ if(!window.supabase||!window.supabase.createClient){$('syncStatus').textContent='Connection unavailable';toast('The sign-in service did not load. Check your connection and refresh.');return}
  const url=window.PEACE_SUPABASE_URL, key=window.PEACE_SUPABASE_ANON_KEY;
  if(!url||!key||url.includes('YOUR_')||key.includes('YOUR_')){$('syncStatus').textContent='Cloud setup needed';toast('Add your Supabase project details first.');return}
  supabaseClient=window.supabase.createClient(url,key);
@@ -113,14 +115,13 @@ async function onSignedIn(user){
  else{await pushCloud();$('syncStatus').textContent='Cloud backup created'}
  }catch(e){$('syncStatus').textContent='Sync error';console.error(e)}
 }
-$('signInBtn').onclick=async()=>{try{let {error}=await supabaseClient.auth.signInWithPassword({email:$('accountEmail').value,password:$('accountPassword').value});if(error)throw error}catch(e){toast(e.message||'Sign in failed') }};
-$('signUpBtn').onclick=async()=>{try{let {error}=await supabaseClient.auth.signUp({email:$('accountEmail').value,password:$('accountPassword').value});if(error)throw error;toast('Check your email to confirm your account.')}catch(e){toast(e.message||'Sign up failed')}};
+$('signInBtn').onclick=async()=>{try{if(!supabaseClient)throw new Error('Connection is still loading. Refresh the page and try again.');const email=$('accountEmail').value.trim(),password=$('accountPassword').value;if(!email||!password)throw new Error('Enter your email and password.');let {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error}catch(e){toast(e.message||'Sign in failed');console.error('Sign in failed:',e)}};
+$('signUpBtn').onclick=async()=>{try{if(!supabaseClient)throw new Error('Connection is still loading. Refresh the page and try again.');const email=$('accountEmail').value.trim(),password=$('accountPassword').value;if(!email||!password)throw new Error('Enter your email and password.');let {error}=await supabaseClient.auth.signUp({email,password});if(error)throw error;toast('Check your email to confirm your account.')}catch(e){toast(e.message||'Sign up failed');console.error('Sign up failed:',e)}};
 $('signOutBtn').onclick=async()=>{await supabaseClient.auth.signOut()};
 $('syncNowBtn').onclick=pushCloud;
 $('exportBackup').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='peace-beauty-2027-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBackup').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='application/json';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{data={...defaults,...JSON.parse(r.result)};save();render();renderVision();renderBooks();toast('Backup restored.')}catch(e){toast('That backup file could not be read.')}};r.readAsText(f)};i.click()};
-connectAccount();
-const $=id=>document.getElementById(id);
+connectAccount().catch(e=>{console.error('Cloud initialization failed:',e);$('syncStatus').textContent='Connection error';toast('Could not connect to cloud. Refresh and try again.')});
 function toast(msg){let t=$('toast');t.textContent=msg;t.className='toast';setTimeout(()=>t.className='hidden',1800)}
 function celebrate(msg='A little win. Keep going.'){let el=document.createElement('div');el.className='celebrate';el.textContent='✦ '+msg+' ✦';document.body.append(el);setTimeout(()=>el.remove(),1600)}
 function renderTasks(id,arr,onChange){let el=$(id);el.innerHTML='';arr.forEach((t,i)=>{let label=document.createElement('label');label.className='task'+(t.done?' done':'');let cb=document.createElement('input');cb.type='checkbox';cb.checked=!!t.done;cb.onchange=()=>{t.done=cb.checked;onChange();render();};let span=document.createElement('span');span.textContent=t.text;let del=document.createElement('button');del.className='btn';del.textContent='×';del.style.marginLeft='auto';del.onclick=()=>{arr.splice(i,1);onChange();render()};label.append(cb,span,del);el.append(label)})}
