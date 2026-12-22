@@ -72,7 +72,7 @@ footer{text-align:center;color:#c1c7bd99;font-size:9px;padding:22px}
 <nav><a href="#home"><b>▧</b>Vision</a><a href="#today"><b>◷</b>Today</a><a href="#faith"><b>✧</b>Faith</a><a href="#health"><b>♡</b>Health</a><a href="#kids"><b>⌂</b>Family</a><a href="#journal"><b>✎</b>Journal</a><a href="#review"><b>☼</b>Review</a></nav>
 <div id="toast" class="hidden"></div>
 <script>
-const KEY='peaceBeauty2027_v1';
+const KEY='peaceBeauty2027_v1';const $=id=>document.getElementById(id);
 const defaults={top:[],faith:['Morning adhkar','Evening adhkar','Quran reading','Istighfar'],work:[],kids:{Rodi:[],Mari:[],Lily:[],Modi:[]},water:{},walk:{},workouts:{},workoutNotes:{},journal:{},tomorrow:{},mood:{},weekly:{},monthly:{},goals:[0,0,0,0],points:0,vision:[],captions:[],visionImages:[]};
 let data;try{data={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){data={...defaults}}
 const todayKey=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -102,7 +102,6 @@ $('syncNowBtn').onclick=pushCloud;
 $('exportBackup').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='peace-beauty-2027-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBackup').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='application/json';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{data={...defaults,...JSON.parse(r.result)};save();render();renderVision();toast('Backup restored.')}catch(e){toast('That backup file could not be read.')}};r.readAsText(f)};i.click()};
 setTimeout(connectAccount, 0);
-const $=id=>document.getElementById(id);
 function toast(msg){let t=$('toast');t.textContent=msg;t.className='toast';setTimeout(()=>t.className='hidden',1800)}
 function celebrate(msg='A little win. Keep going.'){let el=document.createElement('div');el.className='celebrate';el.textContent='✦ '+msg+' ✦';document.body.append(el);setTimeout(()=>el.remove(),1600)}
 function renderTasks(id,arr,onChange){let el=$(id);el.innerHTML='';arr.forEach((t,i)=>{let label=document.createElement('label');label.className='task'+(t.done?' done':'');let cb=document.createElement('input');cb.type='checkbox';cb.checked=!!t.done;cb.onchange=()=>{t.done=cb.checked;onChange();render();};let span=document.createElement('span');span.textContent=t.text;let del=document.createElement('button');del.className='btn';del.textContent='×';del.style.marginLeft='auto';del.onclick=()=>{arr.splice(i,1);onChange();render()};label.append(cb,span,del);el.append(label)})}
